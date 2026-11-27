@@ -8,7 +8,7 @@ A [Stonecutter](https://stonecutter.kikugie.dev/) template for Fabric, Forge and
 
 - JDK 25 to run Gradle.
 - Python 3.11 or newer for `scripts/`.
-- S-Lib in your mavenLocal, because `gradle.properties` sets `slibLocal=true`. Once S-Lib 4.0.0 is on Modrinth, delete that line to download S-Lib from there instead.
+- Building needs S-Lib in your mavenLocal, or set `slibLocal=false` in `gradle.properties` to pull from Modrinth's Maven.
 
 ## Create a new mod
 
@@ -92,7 +92,8 @@ Run, build and test:
 | 1.20.4  | 1.20.2 - 1.20.4 (NeoForge: 1.20.4)          | Yes    |       | Yes      |
 | 1.20.6  | 1.20.5 - 1.20.6                             | Yes    |       | Yes      |
 | 1.21.1  | 1.21 - 1.21.1                               | Yes    |       | Yes      |
-| 1.21.4  | 1.21.2 - 1.21.4                             | Yes    |       | Yes      |
+| 1.21.3  | 1.21.2 - 1.21.3                             | Yes    |       | Yes      |
+| 1.21.4  | 1.21.4                                      | Yes    |       | Yes      |
 | 1.21.5  | 1.21.5                                      | Yes    |       | Yes      |
 | 1.21.6  | 1.21.6                                      |        |       | Yes      |
 | 1.21.8  | 1.21.6 - 1.21.8 (NeoForge: 1.21.7 - 1.21.8) | Yes    |       | Yes      |
