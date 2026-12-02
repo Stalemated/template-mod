@@ -138,7 +138,7 @@ Run, build and test:
 
 The S-Lib layer adds:
 
-- S-Lib, and YACL as a compile-only dependency plus a development runtime one.
+- S-Lib, and YACL as a compile-only dependency plus a development runtime one. S-Lib declares the minimum YACL itself (3.8.0 on Minecraft 1.21 to 1.21.11, 3.9.4 from 26.1), so keep every `deps.yacl` at or above it and do not repeat that minimum in your metadata.
 - Mod Menu in Fabric runs.
 - On Forge, Jankson in the test runtime. ModDevGradle legacy adds mods without their dependencies, so without it a test that loads a config file fails with `NoClassDefFoundError: blue/endless/jankson/...`. In game, Jankson comes inside the S-Lib jar.
 - On Forge 1.20.1, the MixinExtras annotations and annotation processor (`deps.mixinextras`), so mixins can use `@WrapOperation` and the other MixinExtras injectors. S-Lib bundles MixinExtras itself from 4.1.0 on; Fabric Loader and NeoForge already ship it.
