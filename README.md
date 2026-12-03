@@ -1,6 +1,6 @@
 # Stalemated's Stonecutter Template
 
-A [Stonecutter](https://stonecutter.kikugie.dev/) template for Fabric, Forge and NeoForge, from 1.20 to 26.3. [S-Lib](https://github.com/Stalemated/s-lib) comes as an optional dependency: a mod that doesn't use it can drop it in a few steps.
+A [Stonecutter](https://stonecutter.kikugie.dev/) template for Fabric, Forge, and NeoForge, from 1.20 to 26.3. [S-Lib](https://github.com/Stalemated/s-lib) comes as an optional dependency: a mod that doesn't use it can drop it in a few steps.
 
 ---
 
@@ -32,17 +32,20 @@ python scripts/new_mod.py --id my_mod --name "My Mod" --package com.example.mymo
 | `settings.gradle.kts`                                                | Plugins and the list of nodes (`match(version, loaders...)`), plus `vcsVersion`                                                    |
 | `stonecutter.gradle.kts`                                             | Active node, loader constants and string replacements                                                                              |
 | `stonecutter.properties.toml`                                        | Mod data, dependency versions and publishing data, per version and per loader                                                      |
-| `build.fabric.gradle.kts`                                            | Loom through loom-back-compat, Fabric API and runs                                                                                 |
+| `build.fabric.gradle.kts`                                            | Loom through loom-back-compat, Fabric API, runs and the `mixins` list of `fabric.mod.json`                                         |
 | `build.forge.gradle.kts`                                             | ModDevGradle legacyforge, mixin refmap and `MixinConfigs`                                                                          |
 | `build.neoforge.gradle.kts`                                          | ModDevGradle; renames `neoforge.mods.toml` to `mods.toml` before 1.20.5                                                            |
-| `buildSrc/.../mod-conventions.gradle.kts`                            | Java version, coordinates, metadata expansion, LICENSE in the jar, JUnit, `buildAndCollect`                                        |
+| `buildSrc/.../mod-conventions.gradle.kts`                            | Java version, coordinates, metadata expansion with the sides and the mixin configs, LICENSE in the jar, JUnit, `buildAndCollect`   |
 | `buildSrc/.../mod-publishing.gradle.kts`                             | maven-publish, Modrinth and CurseForge, and `publish.nodes`                                                                        |
 | `buildSrc/.../MinecraftReleases.kt`                                  | `mod.mc_releases`, `publish.nodes` and the Minecraft part of the version number                                                    |
+| `buildSrc/.../MixinConfigs.kt`                                       | The mixin configs of a node, found by file name                                                                                    |
 | `buildSrc/.../slib.gradle.kts`                                       | The S-Lib layer: repositories, S-Lib, YACL, Mod Menu and Jankson for Forge tests                                                   |
+| `buildSrc/.../dev-mods.gradle.kts`                                   | Other mods in development runs, from the `runtime.<mod>` groups and the `dev.<mod>` flags                                          |
 | `buildSrc/.../neoforge-mutex.gradle.kts`, `publish-mutex.gradle.kts` | Run one NeoForge decompile and one mavenLocal publish at a time                                                                    |
 | `src/main/java/.../TemplateMod.java`, `TemplateModClient.java`       | Common and client entrypoints, with each loader's code inside its `//? if <loader>` block                                          |
 | `src/main/java/.../mixin/`                                           | An example mixin                                                                                                                   |
 | `src/main/java/.../config/`                                          | The S-Lib layer: config model, registry and screen                                                                                 |
+| `src/test/java/`                                                     | JUnit tests: the mixin configs and, in the S-Lib layer, the config screen                                                          |
 | `src/main/resources/`                                                | `fabric.mod.json`, `META-INF/mods.toml` (Forge), `META-INF/neoforge.mods.toml`, `pack.mcmeta` (Forge), the mixin config and assets |
 | `Changelog.md`                                                       | The changelog; each `## <mod.version>` section is published with that version                                                      |
 | `README_CF_MR.md`                                                    | The project description for the Modrinth and CurseForge pages                                                                      |
@@ -62,7 +65,7 @@ Go back before committing:
 ./gradlew "Reset active project"
 ```
 
-Run, build and test:
+Run, build, and test:
 
 ```bash
 ./gradlew :1.21.1-neoforge:runClient
@@ -134,6 +137,54 @@ Run, build and test:
 2. Copy the tables of the closest version in `stonecutter.properties.toml` and update `mod.mc_releases`, `mod.mc_compat`, `deps.fabric_api`, `deps.neo_loader`, `deps.yacl` and `deps.modmenu`. When a loader supports fewer releases than the version table lists, give that loader's table its own `mod.mc_releases`, as `[neoforge."1.20.4"]` does.
 3. Fix what no longer compiles with versioned comments, for example `//? if >=1.21.9 {`.
 
+## Mixins
+
+A mixin config is wired by its file name in `src/main/resources`:
+
+- `<mod id>.mixins.json` holds the mixins of every loader.
+- `<mod id>-fabric.mixins.json`, `<mod id>-forge.mixins.json` and `<mod id>-neoforge.mixins.json` hold the mixins of one loader. The template ships none: create the one you need.
+
+For each of those files that exists, the build:
+
+- declares it in the loader's metadata: the `mixins` list of `fabric.mod.json`, or the `${mixins}` line of both `mods.toml` files;
+- on Forge, gives it the refmap and lists it in the `MixinConfigs` attribute of the jar;
+- keeps the configs of the other loaders out of the jar.
+
+So a metadata file never names a mixin config by hand, and a mod without mixins only deletes `<mod id>.mixins.json` and the `mixin` package.
+
+A mixin that only one loader can compile goes in its own package, with the whole file inside a `//? if <loader> {` block.
+
+`MixinConfigTest` fails when:
+
+- a mixin config in the jar isn't declared for its loader, which is what a misnamed file such as `<mod id>.forge.mixins.json` causes;
+- a config lists a mixin that doesn't exist;
+- a method of a listed mixin lacks the `<mod id>$` prefix. Injected methods, accessors, and invokers need it; `@Shadow` methods don't.
+
+## Sides
+
+`mod.environment` in `stonecutter.properties.toml` is `both`, `client` or `server`. It sets:
+
+- `environment` in `fabric.mod.json`;
+- the `side` of every dependency in both `mods.toml` files (`BOTH`, `CLIENT` or `SERVER`);
+- `clientSideOnly` in Forge's `mods.toml`, which is `true` only for `client`;
+- CurseForge's client and server flags.
+
+`publish.modrinth_environment` stays a separate key, because Modrinth has more environments than those three. The entrypoints and the `@Mod` class are yours too: the build doesn't change them.
+
+## Dev mods
+
+The `dev-mods` plugin loads other mods in development runs, to test next to them. In `stonecutter.properties.toml`:
+
+1. Give each jar a `deps.<name>` coordinate in the table of the node that uses it, for example `deps.emi = "dev.emi:emi-fabric:1.1.24+1.20.1"` in `[fabric."1.20.1"]`.
+2. In the same table, group the jars a mod needs to start: `runtime.emi = ["emi"]`. Nothing comes in transitively, so a group lists the mod and each library it needs.
+3. At the top of the file, turn the group on or off for every node: `dev.emi = true`.
+
+- A `runtime.<mod>` group without its `dev.<mod>` flag stops the build, and so does a group that is on and lists a name with no `deps.<name>` in that node.
+- Two groups that are on and ask for different versions of one artifact stop the build and name both flags.
+- On Fabric the jars load as they are through `fabric.addMods`, and only in `runClient`. On Forge and NeoForge they join the runtime classpath, so every run gets them.
+- Add the Maven repository of each coordinate to the `build.<loader>.gradle.kts` that uses it. The S-Lib layer already declares the Modrinth maven (`maven.modrinth:<project>:<version id>`).
+- Without any `runtime.<mod>` key the plugin does nothing.
+
 ## S-Lib
 
 The S-Lib layer adds:
@@ -153,7 +204,7 @@ The S-Lib layer adds:
   - Publish S-Lib first with `./gradlew publishToMavenLocal` in the S-Lib repository.
 - Without it, from the Modrinth maven: `maven.modrinth:s-lib:<deps.slib>+<mc>-<loader>`. This needs S-Lib versions whose Modrinth version number names the loader, from 4.0.0 on.
 - Fabric nodes resolve their mods while Gradle configures the build, so a missing S-Lib breaks every command, including `"Set active project to ..."`.
-- `-PnoYacl` starts runs without YACL, Mod Menu and the Forge parsers.
+- `-PnoYacl` starts runs without YACL, Mod Menu, and the Forge parsers.
 
 ### Remove S-Lib
 
@@ -190,7 +241,7 @@ The S-Lib layer adds:
 
 - Each file is published with the version number `<mod.version>+<mc>-<loader>`, so the Modrinth maven serves the right jar for each loader. `<mc>` is the node's version, or its release range when `publish.nodes` is set.
 - `mod.mc_releases` lists the Minecraft versions shown on Modrinth and CurseForge.
-- `mod.environment` (`both`, `client` or `server`) sets Fabric's `environment` and CurseForge's client and server flags.
+- `mod.environment` sets CurseForge's client and server flags, along with the metadata sides described in [Sides](#sides).
 - `publish.modrinth_environment` sets the environment shown on each Modrinth version, with Modrinth's own names: `client_only`, `server_only`, `dedicated_server_only`, `client_and_server`, `client_only_server_optional`, `server_only_client_optional`, `client_or_server`, `client_or_server_prefers_both` or `singleplayer_only`. Without it Modrinth shows the version as unknown.
 - `./gradlew publishToMavenLocal` publishes `<mod.group>:<mod.artifact>-<loader>:<mod.version>+<mc>` for other local projects.
 

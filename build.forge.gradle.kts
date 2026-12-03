@@ -12,9 +12,11 @@ plugins {
     id("mod-conventions")
     id("mod-publishing")
     id("slib")
+    id("dev-mods")
 }
 
 val modId = property("mod.id") as String
+val mixinConfigs = mixinConfigs(modId, "forge")
 
 dependencies {
     annotationProcessor("org.spongepowered:mixin:0.8.5:processor")
@@ -66,7 +68,7 @@ if (providers.systemProperty("idea.sync.active").orNull == "true") {
 
 mixin {
     add(sourceSets.main.get(), "$modId.refmap.json")
-    config("$modId.mixins.json")
+    mixinConfigs.forEach { config(it) }
 }
 
 publishMods {
@@ -77,16 +79,18 @@ tasks {
     processResources {
         exclude("fabric.mod.json", "META-INF/neoforge.mods.toml")
 
-        val mixinConfig = destinationDir.resolve("$modId.mixins.json")
+        val mixinConfigFiles = mixinConfigs.map { destinationDir.resolve(it) }
         val refmap = "$modId.refmap.json"
         doLast {
-            val config = JsonSlurper().parse(mixinConfig) as Map<*, *>
-            mixinConfig.writeText(JsonOutput.toJson(config + ("refmap" to refmap)))
+            mixinConfigFiles.forEach { mixinConfig ->
+                val config = JsonSlurper().parse(mixinConfig) as Map<*, *>
+                mixinConfig.writeText(JsonOutput.toJson(config + ("refmap" to refmap)))
+            }
         }
     }
 
     named<Jar>("jar") {
-        manifest.attributes("MixinConfigs" to "$modId.mixins.json")
+        if (mixinConfigs.isNotEmpty()) manifest.attributes("MixinConfigs" to mixinConfigs.joinToString(","))
     }
 
     named("createMinecraftArtifacts") {
