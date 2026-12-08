@@ -39,7 +39,7 @@ python scripts/new_mod.py --id my_mod --name "My Mod" --package com.example.mymo
 | `buildSrc/.../mod-publishing.gradle.kts`                             | maven-publish, Modrinth and CurseForge, and `publish.nodes`                                                                        |
 | `buildSrc/.../MinecraftReleases.kt`                                  | `mod.mc_releases`, `publish.nodes` and the Minecraft part of the version number                                                    |
 | `buildSrc/.../MixinConfigs.kt`                                       | The mixin configs of a node, found by file name                                                                                    |
-| `buildSrc/.../slib.gradle.kts`                                       | The S-Lib layer: repositories, S-Lib, YACL, Mod Menu and Jankson for Forge tests                                                   |
+| `buildSrc/.../slib.gradle.kts`                                       | The S-Lib layer: repositories, S-Lib, YACL, Mod Menu and Jankson for tests                                                         |
 | `buildSrc/.../dev-mods.gradle.kts`                                   | Other mods in development runs, from the `runtime.<mod>` groups and the `dev.<mod>` flags                                          |
 | `buildSrc/.../neoforge-mutex.gradle.kts`, `publish-mutex.gradle.kts` | Run one NeoForge decompile and one mavenLocal publish at a time                                                                    |
 | `src/main/java/.../TemplateMod.java`, `TemplateModClient.java`       | Common and client entrypoints, with each loader's code inside its `//? if <loader>` block                                          |
@@ -191,7 +191,7 @@ The S-Lib layer adds:
 
 - S-Lib, and YACL as a compile-only dependency plus a development runtime one. S-Lib declares the minimum YACL itself (3.8.0 on Minecraft 1.21 to 1.21.11, 3.9.4 from 26.1), so keep every `deps.yacl` at or above it and do not repeat that minimum in your metadata.
 - Mod Menu in Fabric runs.
-- On Forge, Jankson in the test runtime. ModDevGradle legacy adds mods without their dependencies, so without it a test that loads a config file fails with `NoClassDefFoundError: blue/endless/jankson/...`. In game, Jankson comes inside the S-Lib jar.
+- Jankson in the test runtime, on every loader. S-Lib's POM on the Modrinth maven declares no dependencies, and on Forge, ModDevGradle legacy adds mods without their dependencies, so without it a test that loads a config file fails with `NoClassDefFoundError: blue/endless/jankson/...`. In game, Jankson comes inside the S-Lib jar.
 - On Forge 1.20.1, the MixinExtras annotations and annotation processor (`deps.mixinextras`), so mixins can use `@WrapOperation` and the other MixinExtras injectors. S-Lib bundles MixinExtras itself from 4.1.0 on; Fabric Loader and NeoForge already ship it.
 - An example synced config in `config/`, its YACL screen and the config button (`SLibConfigScreens`).
 - A JUnit test that builds the screen and checks the lang file (`SLibTesting`).
