@@ -25,6 +25,10 @@ val mixinExtrasAnnotations: Map<String, () -> String> = mapOf(
     "forge" to { "io.github.llamalad7:mixinextras-common:${sc.properties.get<String>("deps.mixinextras")}" },
 )
 
+val janksonDevRuntime: Map<String, String> = mapOf(
+    "fabric" to "localRuntime",
+)
+
 val loaderConfiguration = requireNotNull(loaderConfigurations[loader]) {
     "loader must be one of ${loaderConfigurations.keys.toList()}, got '$loader'"
 }
@@ -67,6 +71,7 @@ dependencies {
     }
 
     add("testRuntimeOnly", jankson)
+    janksonDevRuntime[loader]?.let { add(it, jankson) }
     mixinExtrasAnnotations[loader]?.let {
         add("compileOnly", it())
         add("annotationProcessor", it())

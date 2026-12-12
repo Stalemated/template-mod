@@ -39,7 +39,7 @@ python scripts/new_mod.py --id my_mod --name "My Mod" --package com.example.mymo
 | `buildSrc/.../mod-publishing.gradle.kts`                             | maven-publish, Modrinth and CurseForge, and `publish.nodes`                                                                        |
 | `buildSrc/.../MinecraftReleases.kt`                                  | `mod.mc_releases`, `publish.nodes` and the Minecraft part of the version number                                                    |
 | `buildSrc/.../MixinConfigs.kt`                                       | The mixin configs of a node, found by file name                                                                                    |
-| `buildSrc/.../slib.gradle.kts`                                       | The S-Lib layer: repositories, S-Lib, YACL, Mod Menu and Jankson for tests                                                         |
+| `buildSrc/.../slib.gradle.kts`                                       | The S-Lib layer: repositories, S-Lib, YACL, Mod Menu and Jankson for tests and Fabric runs                                         |
 | `buildSrc/.../dev-mods.gradle.kts`                                   | Other mods in development runs, from the `runtime.<mod>` groups and the `dev.<mod>` flags                                          |
 | `buildSrc/.../neoforge-mutex.gradle.kts`, `publish-mutex.gradle.kts` | Run one NeoForge decompile and one mavenLocal publish at a time                                                                    |
 | `src/main/java/.../TemplateMod.java`, `TemplateModClient.java`       | Common and client entrypoints, with each loader's code inside its `//? if <loader>` block                                          |
@@ -191,7 +191,10 @@ The S-Lib layer adds:
 
 - S-Lib, and YACL as a compile-only dependency plus a development runtime one. S-Lib declares the minimum YACL itself (3.8.0 on Minecraft 1.21 to 1.21.11, 3.9.4 from 26.1), so keep every `deps.yacl` at or above it and do not repeat that minimum in your metadata.
 - Mod Menu in Fabric runs.
-- Jankson in the test runtime, on every loader. S-Lib's POM on the Modrinth maven declares no dependencies, and on Forge, ModDevGradle legacy adds mods without their dependencies, so without it a test that loads a config file fails with `NoClassDefFoundError: blue/endless/jankson/...`. In game, Jankson comes inside the S-Lib jar.
+- Jankson (`deps.jankson`) where nothing reads the copy nested in the S-Lib jar. S-Lib's POM on the Modrinth maven declares no dependencies, so without it you get `NoClassDefFoundError: blue/endless/jankson/...`:
+  - In tests, on every loader: JUnit has no mod loader, and on Forge, ModDevGradle legacy adds mods without their dependencies, even from mavenLocal. A test that loads a config file fails.
+  - In Fabric runs, through Loom's `localRuntime`: in development, Fabric Loader doesn't load the nested jars of mods on the classpath, so `runClient` crashes at startup. Forge runs load it.
+  - Neither reaches the POM or the jar. In game, every loader loads the Jankson inside the S-Lib jar.
 - On Forge 1.20.1, the MixinExtras annotations and annotation processor (`deps.mixinextras`), so mixins can use `@WrapOperation` and the other MixinExtras injectors. S-Lib bundles MixinExtras itself from 4.1.0 on; Fabric Loader and NeoForge already ship it.
 - An example synced config in `config/`, its YACL screen and the config button (`SLibConfigScreens`).
 - A JUnit test that builds the screen and checks the lang file (`SLibTesting`).
@@ -202,7 +205,7 @@ The S-Lib layer adds:
 - With the Gradle property `slibLocal`, from mavenLocal: `com.stalemated.lib:s-lib-<loader>:<deps.slib>+<mc>`.
   - The template sets `slibLocal=true` in its `gradle.properties`.
   - Publish S-Lib first with `./gradlew publishToMavenLocal` in the S-Lib repository.
-- Without it, from the Modrinth maven: `maven.modrinth:s-lib:<deps.slib>+<mc>-<loader>`. This needs S-Lib versions whose Modrinth version number names the loader, from 4.0.0 on.
+- Without it, from the Modrinth maven: `maven.modrinth:s-lib:<deps.slib>+<mc>-<loader>`. This needs S-Lib versions whose Modrinth version number names the loader, from 4.0.0 on. That POM declares no dependencies, which is why the layer adds Jankson itself.
 - Fabric nodes resolve their mods while Gradle configures the build, so a missing S-Lib breaks every command, including `"Set active project to ..."`.
 - `-PnoYacl` starts runs without YACL, Mod Menu, and the Forge parsers.
 
