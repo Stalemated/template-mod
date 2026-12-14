@@ -17,6 +17,7 @@ plugins {
 
 val modId = property("mod.id") as String
 val mixinConfigs = mixinConfigs(modId, "forge")
+val sides = modSides(property("mod.environment") as String)
 
 dependencies {
     annotationProcessor("org.spongepowered:mixin:0.8.5:processor")
@@ -50,6 +51,7 @@ legacyForge {
         configureEach {
             gameDirectory = rootProject.file("run/${sc.current.project}")
             disableIdeRun()
+            if (name != "server" || sides.onServer) mixinConfigs.forEach { programArguments.addAll("--mixin.config", it) }
         }
     }
 }
@@ -68,7 +70,6 @@ if (providers.systemProperty("idea.sync.active").orNull == "true") {
 
 mixin {
     add(sourceSets.main.get(), "$modId.refmap.json")
-    mixinConfigs.forEach { config(it) }
 }
 
 publishMods {

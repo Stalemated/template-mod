@@ -148,6 +148,7 @@ For each of those files that exists, the build:
 
 - declares it in the loader's metadata: the `mixins` list of `fabric.mod.json`, or the `${mixins}` line of both `mods.toml` files;
 - on Forge, gives it the refmap and lists it in the `MixinConfigs` attribute of the jar;
+- on Forge, passes it to the dev runs with `--mixin.config`, except to the server run when `mod.environment` is `client`: Forge skips a `clientSideOnly` mod on a dedicated server, and Mixin would fail to find the config;
 - keeps the configs of the other loaders out of the jar.
 
 So a metadata file never names a mixin config by hand, and a mod without mixins only deletes `<mod id>.mixins.json` and the `mixin` package.
