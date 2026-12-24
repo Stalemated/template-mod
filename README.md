@@ -1,6 +1,6 @@
 # Stalemated's Stonecutter Template
 
-A [Stonecutter](https://stonecutter.kikugie.dev/) template for Fabric, Forge, and NeoForge, from 1.20 to 26.3. [S-Lib](https://github.com/Stalemated/s-lib) comes as an optional dependency: a mod that doesn't use it can drop it in a few steps.
+A [Stonecutter](https://stonecutter.kikugie.dev/) template for Fabric, Forge, and NeoForge, from 1.20 to 26.4. [S-Lib](https://github.com/Stalemated/s-lib) comes as an optional dependency: a mod that doesn't use it can drop it in a few steps.
 
 ---
 
@@ -8,7 +8,7 @@ A [Stonecutter](https://stonecutter.kikugie.dev/) template for Fabric, Forge, an
 
 - JDK 25 to run Gradle.
 - Python 3.11 or newer for `scripts/`.
-- Building needs S-Lib in your mavenLocal, or set `slibLocal=false` in `gradle.properties` to pull from Modrinth's Maven.
+- Building pulls S-Lib from Modrinth's Maven. To build against a development version of S-Lib in your mavenLocal, set `slibLocal=true` in `gradle.properties`.
 
 ## Create a new mod
 
@@ -105,6 +105,7 @@ Run, build, and test:
 | 26.1    | 26.1 - 26.1.2                               | Yes    |       | Yes      |
 | 26.2    | 26.2                                        | Yes    |       | Yes      |
 | 26.3    | 26.3                                        | Yes    |       | Yes      |
+| 26.4    | 26.4 - 26.4.1                               | Yes    |       | Yes      |
 
 ### Remove a version
 
@@ -190,7 +191,7 @@ The `dev-mods` plugin loads other mods in development runs, to test next to them
 
 The S-Lib layer adds:
 
-- S-Lib, and YACL as a compile-only dependency plus a development runtime one. S-Lib declares the minimum YACL itself (3.8.0 on Minecraft 1.21 to 1.21.11, 3.9.4 from 26.1), so keep every `deps.yacl` at or above it and do not repeat that minimum in your metadata.
+- S-Lib, and YACL as a compile-only dependency plus a development runtime one. S-Lib declares the minimum YACL itself (3.8.0 on Minecraft 1.21 to 1.21.11, 3.9.4 on 26.1 to 26.3, 3.9.12 from 26.4), so keep every `deps.yacl` at or above it and do not repeat that minimum in your metadata.
 - Mod Menu in Fabric runs.
 - Jankson (`deps.jankson`) where nothing reads the copy nested in the S-Lib jar. S-Lib's POM on the Modrinth maven declares no dependencies, so without it you get `NoClassDefFoundError: blue/endless/jankson/...`:
   - In tests, on every loader: JUnit has no mod loader, and on Forge, ModDevGradle legacy adds mods without their dependencies, even from mavenLocal. A test that loads a config file fails.
@@ -203,10 +204,10 @@ The S-Lib layer adds:
 
 ### Where S-Lib comes from
 
-- With the Gradle property `slibLocal`, from mavenLocal: `com.stalemated.lib:s-lib-<loader>:<deps.slib>+<mc>`.
-  - The template sets `slibLocal=true` in its `gradle.properties`.
-  - Publish S-Lib first with `./gradlew publishToMavenLocal` in the S-Lib repository.
-- Without it, from the Modrinth maven: `maven.modrinth:s-lib:<deps.slib>+<mc>-<loader>`. This needs S-Lib versions whose Modrinth version number names the loader, from 4.0.0 on. That POM declares no dependencies, which is why the layer adds Jankson itself.
+The template sets `slibLocal=false` in its `gradle.properties`, so the flag is there to flip.
+
+- With `slibLocal=true`, from mavenLocal: `com.stalemated.lib:s-lib-<loader>:<deps.slib>+<mc>`. Publish S-Lib first with `./gradlew publishToMavenLocal` in the S-Lib repository. Use it for development versions of S-Lib (four numbers, like `4.1.2.1`), which only exist there.
+- With `slibLocal=false`, or without the line, from the Modrinth maven: `maven.modrinth:s-lib:<deps.slib>+<mc>-<loader>`. This needs S-Lib versions whose Modrinth version number names the loader, from 4.0.0 on. That POM declares no dependencies, which is why the layer adds Jankson itself.
 - Fabric nodes resolve their mods while Gradle configures the build, so a missing S-Lib breaks every command, including `"Set active project to ..."`.
 - `-PnoYacl` starts runs without YACL, Mod Menu, and the Forge parsers.
 
@@ -221,7 +222,7 @@ The S-Lib layer adds:
 5. Remove `TemplateModConfigRegistry.register();` from `TemplateMod.init()`, the `SLibConfigScreens.register(...)` line from `TemplateModClient.init()`, and their imports.
 6. Remove the `"s_lib"` dependency from `fabric.mod.json` and the `s_lib` `[[dependencies.${id}]]` block from both `mods.toml` files.
 7. Delete `assets/<mod id>/lang/en_us.json` if nothing else uses it.
-8. Delete `slibLocal=true` from `gradle.properties`.
+8. Delete the `slibLocal` line from `gradle.properties`.
 9. Run `./gradlew build`.
 
 ## Publishing
