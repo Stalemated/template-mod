@@ -206,7 +206,7 @@ The S-Lib layer adds:
 
 The template sets `slibLocal=false` in its `gradle.properties`, so the flag is there to flip.
 
-- With `slibLocal=true`, from mavenLocal: `com.stalemated.lib:s-lib-<loader>:<deps.slib>+<mc>`. Publish S-Lib first with `./gradlew publishToMavenLocal` in the S-Lib repository. Use it for development versions of S-Lib (four numbers, like `4.1.2.1`), which only exist there.
+- With `slibLocal=true`, from mavenLocal: `com.stalemated.lib:s-lib-<loader>:<deps.slib>+<mc>`. Publish S-Lib first with `./gradlew publishToMavenLocal` in the S-Lib repository. Use it for development versions of S-Lib (four numbers, like `4.2.0.1`), which only exist there.
 - With `slibLocal=false`, or without the line, from the Modrinth maven: `maven.modrinth:s-lib:<deps.slib>+<mc>-<loader>`. This needs S-Lib versions whose Modrinth version number names the loader, from 4.0.0 on. That POM declares no dependencies, which is why the layer adds Jankson itself.
 - Fabric nodes resolve their mods while Gradle configures the build, so a missing S-Lib breaks every command, including `"Set active project to ..."`.
 - `-PnoYacl` starts runs without YACL, Mod Menu, and the Forge parsers.
